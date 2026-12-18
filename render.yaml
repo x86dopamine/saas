@@ -1,0 +1,30 @@
+# Production deployment. PostgreSQL incurs a monthly charge when applied.
+services:
+  - type: web
+    name: prospectweb-saas
+    runtime: node
+    plan: free
+    region: oregon
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: node scripts/start-render.mjs
+    healthCheckPath: /healthz
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: prospectweb-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: prospectweb-redis
+          property: connectionString
+      - key: ENCRYPTION_KEY
+        generateValue: true
+      - key: DEMO_MODE
+        value: 'true'
+databases:
+  - name: prospectweb-db
+    plan: 0.1c-256mb
+    region: oregon
+    diskSizeGB: 1
+    ipAllowList: []
